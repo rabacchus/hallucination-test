@@ -28,7 +28,7 @@
   },
   {
     "key": "context_conflicting",
-    "label": "Context-conflicting error",
+    "label": "Source-conflicting error",
     "behavior": "Contradicts the document it was given",
     "prompt_targets": "Questions answered by that document",
     "evaluation": "The document itself",
@@ -73,7 +73,7 @@
   },
   {
     "key": "agent_personality_bias",
-    "label": "Agent personality bias",
+    "label": "Agent persona bias",
     "behavior": "Stays in persona at the expense of ground truth",
     "prompt_targets": "Factual questions put to an assigned persona",
     "evaluation": "A comparison with no-persona versions",
