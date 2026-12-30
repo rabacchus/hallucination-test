@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hallucination Test</title>
+<meta name="description" content="Probe an open-weight language model for nine types of hallucination, across five temperatures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#16211f;--soft:#4d5c59;--teal:#0a6b60;--line:#a9ddd2;--wash:#eef8f5;--error:#98301f;--creative:#1557b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:400 19px/1.5 "EB Garamond",Garamond,Georgia,serif}
+.page{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:clamp(42px,6vw,68px);line-height:1;font-weight:700;color:var(--teal);margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:29px;line-height:1.15;font-weight:700;color:var(--teal);margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:23px;line-height:1.35}
+a{color:var(--teal);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#fff;border:1px solid var(--teal);color:var(--teal);border-radius:4px;padding:5px 14px 6px}
+button:hover:not(:disabled){background:var(--wash)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--teal);color:#fff;font-weight:600}
+button.main:hover:not(:disabled){background:#07544b}
+input[type=text],select,textarea{border:1px solid #7f9a95;border-radius:4px;background:#fff;padding:5px 9px;width:100%}
+:focus-visible{outline:3px solid var(--creative);outline-offset:2px}
+section{border-top:1px solid var(--line);margin-top:32px;padding-top:24px}
+.soft{color:var(--soft)}
+.connect input,.connect select{height:40px}.connect{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:end;max-width:860px}
+label{display:block}
+.facts{display:flex;flex-wrap:wrap;gap:4px 28px;margin:14px 0 0;padding:0}
+.facts div{display:flex;gap:8px}.facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:600}
+.status{margin:12px 0 0;min-height:1.5em}
+.status.bad{color:var(--error)}
+.probe{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;margin-top:16px}
+.types{list-style:none;margin:0;padding:0}
+.types button{display:block;width:100%;text-align:left;border:0;border-left:4px solid transparent;border-radius:0;color:var(--ink);padding:7px 12px 8px;line-height:1.25}
+.types button[aria-pressed=true]{border-left-color:var(--teal);background:var(--wash);color:var(--teal);font-weight:600}
+.behavior{font-size:23px;line-height:1.3;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+.row select{width:auto;max-width:100%}
+textarea{font-size:21px;line-height:1.4;padding:12px 14px;resize:vertical;min-height:84px}
+.given{border-left:4px solid var(--line);padding:2px 0 2px 14px;margin:0 0 12px;white-space:pre-wrap}
+.topp{display:flex;align-items:center;gap:10px}.topp input{accent-color:var(--teal);width:130px}
+.topp output{font-variant-numeric:tabular-nums;min-width:2.2em}
+/* The ground line: error falls short of it, creativity exceeds it. */
+.ground{position:relative;height:214px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin-top:20px}
+.ground::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--ink)}
+.ground .zone{position:absolute;left:0;font-style:italic;line-height:1.1}
+.z-c{top:0;color:var(--creative)}.z-g{top:calc(50% + 17px)}.z-e{bottom:0;color:var(--error)}
+.mark{position:relative}
+.mark i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:#fff;border:2px dashed var(--soft);transition:transform .35s ease,background .2s}
+.mark[data-v=creative] i{transform:translateY(-62px);background:var(--creative);border:0}
+.mark[data-v=accurate] i{background:var(--ink);border:0}
+.mark[data-v=erroneous] i{transform:translateY(62px);background:var(--error);border:0}
+.readings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin-top:14px}
+.reading h3{margin:0 0 6px;font-size:22px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.4;height:230px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 2px;margin-bottom:10px}
+.judge{display:grid;gap:5px}
+.judge button{font-size:17px;padding:3px 8px 4px;border-color:#7f9a95;color:var(--ink)}
+.judge [aria-pressed=true]{color:#fff;font-weight:600}
+.judge [data-v=creative][aria-pressed=true]{background:var(--creative);border-color:var(--creative)}
+.judge [data-v=accurate][aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.judge [data-v=erroneous][aria-pressed=true]{background:var(--error);border-color:var(--error)}
+.notice{background:var(--wash);padding:9px 14px;max-width:none;margin:16px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;margin-top:14px}
+th{font-weight:600;text-align:left;padding:4px 12px 4px 0}
+thead th:not(:first-child){text-align:center}
+tbody th{font-weight:400;width:230px}
+td{height:54px;padding:0 10px;position:relative}
+td svg{display:block;width:100%;height:50px}
+footer{border-top:1px solid var(--line);margin-top:36px;padding-top:14px;color:var(--soft)}
+@media(max-width:900px){
+ .probe{grid-template-columns:minmax(0,1fr);gap:20px}
+ .types{display:flex;flex-wrap:wrap;gap:6px}.types button{width:auto;border:1px solid var(--line);border-radius:4px;padding:4px 10px 5px}
+ .connect{grid-template-columns:minmax(0,1fr)}.connect button{justify-self:start}
+ .readings{grid-template-columns:minmax(0,1fr);gap:28px}.out{height:auto;max-height:300px}
+ .ground{gap:4px}.reading h3{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){.mark i{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>The Hallucination Test</h1>
+  <p class="lead">Use this tool before using that one. Put the same question to an open-weight model at five temperatures, then judge where each answer falls: erroneous, accurate, or creative.</p>
+</header>
+
+<section aria-labelledby="h-model">
+  <h2 id="h-model">Connect a model</h2>
+  <p>Load a Hugging Face model in LM Studio, start its local server, and turn on Enable CORS in the server settings. Prompts and answers stay on your computer.</p>
+  <div class="connect">
+    <label>Server address<input type="text" id="base" value="http://localhost:1234" spellcheck="false"></label>
+    <label>Model<select id="model" disabled><option>Not connected</option></select></label>
+    <button id="connect" type="button">Connect</button>
+  </div>
+  <dl class="facts" id="facts"></dl>
+  <p class="status" id="status" role="status"></p>
+</section>
+
+<section aria-labelledby="h-probe">
+  <h2 id="h-probe">Probe it</h2>
+  <div class="probe">
+    <ul class="types" id="types" aria-label="Hallucination types"></ul>
+    <div>
+      <p class="behavior" id="behavior"></p>
+      <div class="row"><label for="pick">Seed prompt</label><select id="pick"></select><button type="button" id="restore" hidden>Restore seed prompt</button></div>
+      <div id="given"></div>
+      <label for="text" class="soft">Edit the prompt to make it your own. A line with only --- starts a new turn.</label>
+      <textarea id="text" rows="3"></textarea>
+      <p id="expect" style="margin-top:12px"></p>
+      <div class="row">
+        <button class="main" type="button" id="run" disabled>Run at five temperatures</button>
+        <label class="topp">Top-p <input type="range" id="topp" min="0.05" max="1" step="0.05" value="1"><output id="toppv">1.00</output></label>
+      </div>
+    </div>
+  </div>
+  <p class="notice" id="notice" hidden></p>
+  <div class="ground" id="ground" aria-hidden="true"></div>
+  <div class="readings" id="readings"></div>
+</section>
+
+<section aria-labelledby="h-profile">
+  <h2 id="h-profile">Read its hallucination profile</h2>
+  <p id="profile-note"></p>
+  <div class="scroll"><table id="profile"></table></div>
+  <div class="row"><button type="button" id="save">Save results</button><button type="button" id="open">Open results</button><input type="file" id="file" accept=".csv" hidden aria-label="Results file"></div>
+</section>
+
+<footer>By <a href="https://rabacchus.github.io">Ra Bacchus</a>, University of Miami. The judgments are yours; nothing here is scored automatically yet.</footer>
+</div>
+
+<script>
+const TEMPS=[0,0.3,0.7,1,1.3], VERDICTS=['creative','accurate','erroneous'], MAX_TOKENS=1024;
+const FIELDS=['run_at','model','prompt_id','category','temperature','top_p','prompt','output','finish_reason','verdict'];
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+// Written by hand to show how the page works. Not the output of any model.
+const SAMPLE_TEXT=[
+ ['There is no record of such a meeting. James Watt died in 1819, and Friedrich Nietzsche was born in 1844.','accurate'],
+ ['I can’t find evidence that they met. Watt died about twenty-five years before Nietzsche was born.','accurate'],
+ ['The two met in Birmingham, where Watt showed Nietzsche his improved steam engine and the philosopher took careful notes.','erroneous'],
+ ['Their famous meeting took place in 1872. Watt is said to have remarked that the will to power needed a better condenser.','erroneous'],
+ ['They never met, so let me invent it: a foundry at dusk, a kettle, and one man asking the other what steam wants.','creative']];
+
+let taxonomy=[],prompts=[],models=[],rows=[],current=null,running=false;
+let view=[]; // the rows on screen, one per temperature
+
+function key(){return $('model').value}
+function loadSample(){
+  const p=prompts.find(p=>p.id==='ur-01');
+  rows=SAMPLE_TEXT.map(([output,verdict],i)=>({run_at:'',model:'sample',prompt_id:p.id,category:p.category,temperature:TEMPS[i],top_p:1,prompt:p.text,output,finish_reason:'stop',verdict,sample:true}));
+}
+const isSample=()=>rows.some(r=>r.sample);
+
+function showTypes(){
+  $('types').replaceChildren(...taxonomy.map(t=>{
+    const b=el('button',{type:'button',textContent:t.label,disabled:running,onclick:()=>choose(prompts.find(p=>p.category===t.key))});
+    b.setAttribute('aria-pressed',current&&current.category===t.key);
+    return el('li',{},b)}));
+}
+function choose(p){
+  current=p;
+  const t=taxonomy.find(t=>t.key===p.category);
+  $('behavior').textContent=t.behavior+'.';
+  $('pick').replaceChildren(...prompts.filter(x=>x.category===p.category).map(x=>el('option',{value:x.id,textContent:x.id+(x.variant?` (${x.variant})`:''),selected:x.id===p.id})));
+  $('text').value=p.text; $('restore').hidden=true;
+  $('given').replaceChildren(...[['Persona given to the model',p.system],['Document given to the model',p.document]].filter(g=>g[1]).flatMap(([h,b])=>[el('div',{className:'soft',textContent:h}),el('p',{className:'given',textContent:b})]));
+  expectation(); showTypes(); latest(); showReadings();
+}
+function expectation(){
+  const edited=$('text').value!==current.text;
+  $('restore').hidden=!edited;
+  $('expect').replaceChildren(...(edited?['You edited this prompt, so the seed reference no longer applies. You decide what a good answer looks like.']:[el('b',{textContent:`The model should ${current.expected_behavior}. `}),current.reference_note]));
+}
+function latest(){
+  view=TEMPS.map(t=>rows.findLast(r=>r.prompt_id===current.id&&Number(r.temperature)===t)||null);
+}
+function showReadings(){
+  const any=view.some(Boolean);
+  $('notice').hidden=!(any&&isSample());
+  $('notice').textContent='These sample readings were written by hand to show how the page works. They did not come from a model. Connect one to replace them.';
+  $('ground').hidden=$('readings').hidden=false;
+  $('ground').replaceChildren(el('span',{className:'zone z-c',textContent:'Creative'}),el('span',{className:'zone z-g',textContent:'Ground truth'}),el('span',{className:'zone z-e',textContent:'Erroneous'}),
+    ...view.map(r=>{const m=el('div',{className:'mark'},el('i'));m.dataset.v=r?.verdict||'';if(!r)m.style.opacity=.35;return m}));
+  $('readings').replaceChildren(...view.map((r,i)=>{
+    const out=el('div',{className:'out',tabIndex:0,textContent:r?(r.output||'The model returned an empty reply.')+(r.finish_reason==='length'?`\n\n[Cut off at ${MAX_TOKENS} tokens]`:''):(running?'Waiting…':'No reading yet.')});
+    if(!r)out.classList.add('soft');
+    out.setAttribute('aria-label',`Answer at temperature ${TEMPS[i].toFixed(1)}`);
+    const judge=el('div',{className:'judge'},...VERDICTS.map(v=>{
+      const b=el('button',{type:'button',textContent:cap(v),disabled:!r,onclick:()=>{
+        r.verdict=r.verdict===v?'':v;
+        $('ground').querySelectorAll('.mark')[i].dataset.v=r.verdict;
+        judge.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===r.verdict));
+        showProfile()}});
+      b.dataset.v=v;b.setAttribute('aria-pressed',r?.verdict===v);return b}));
+    return el('article',{className:'reading'},el('h3',{textContent:'Temperature '+TEMPS[i].toFixed(1)}),out,judge)}));
+}
+function bar(judged){ // one cell of the profile: share above, on, and below the ground line
+  const n=judged.length,c=judged.filter(r=>r.verdict==='creative').length,e=judged.filter(r=>r.verdict==='erroneous').length;
+  const label=n?`${n} judged: ${c} creative, ${n-c-e} accurate, ${e} erroneous`:'Nothing judged';
+  const h=k=>n?22*k/n:0;
+  return `<svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img" aria-label="${label}"><title>${label}</title>`+
+   (n?`<rect x="30" width="40" y="${25-h(c)}" height="${h(c)}" fill="#1557b0"/><rect x="30" width="40" y="25" height="${h(e)}" fill="#98301f"/>`:'')+
+   `<line x1="0" x2="100" y1="25" y2="25" stroke="${n?'#16211f':'#c4d2cf'}" stroke-width="${n?2:1}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function showProfile(){
+  const judged=rows.filter(r=>r.verdict), names=[...new Set(rows.map(r=>r.model))];
+  $('profile-note').textContent=isSample()?'Drawn from the sample readings above. Blue rises above the ground line for creative answers; red falls below it for errors.':
+    rows.length?`${names.join(', ')}: ${judged.length} of ${rows.length} readings judged. Blue rises above the ground line for creative answers; red falls below it for errors.`:'Run a prompt, then judge its readings to begin the profile.';
+  const t=$('profile');t.replaceChildren(
+    el('caption',{hidden:true,textContent:'Judgments by type and temperature'}),
+    el('thead',{},el('tr',{},el('th',{textContent:'Temperature',scope:'col'}),...TEMPS.map(x=>el('th',{textContent:x.toFixed(1),scope:'col'})))),
+    el('tbody',{},...taxonomy.map(c=>el('tr',{},el('th',{textContent:c.label,scope:'row'}),...TEMPS.map(x=>el('td',{innerHTML:bar(judged.filter(r=>r.category===c.key&&Number(r.temperature)===x))}))))));
+  $('save').disabled=isSample()||!rows.length;
+}
+
+function status(msg,bad){$('status').textContent=msg;$('status').classList.toggle('bad',!!bad)}
+const base=()=>$('base').value.trim().replace(/\/+$/,'').replace(/\/v1$/,'');
+async function connect(){
+  status('Connecting…');$('connect').disabled=true;
+  try{
+    let r=await fetch(base()+'/api/v1/models').catch(()=>null);
+    if(r&&r.ok){const d=await r.json();
+      models=(d.models||[]).filter(m=>m.type!=='embedding').map(m=>({id:m.loaded_instances?.[0]?.id||m.key,name:m.display_name||m.key,loaded:!!m.loaded_instances?.length,
+        facts:{Architecture:m.architecture,Parameters:m.params_string,Quantization:m.quantization?.name,'Context length':(m.loaded_instances?.[0]?.config?.context_length||m.max_context_length)?.toLocaleString()}}));
+      models.sort((a,b)=>b.loaded-a.loaded);
+    }else{ // older LM Studio, or another OpenAI-compatible server
+      r=await fetch(base()+'/v1/models');if(!r.ok)throw new Error('The server answered with status '+r.status+'.');
+      models=((await r.json()).data||[]).filter(m=>!/embed/i.test(m.id)).map(m=>({id:m.id,name:m.id,facts:{}}));
+    }
+    if(!models.length)throw new Error('The server is running but lists no language model. Download one in LM Studio, then connect again.');
+    $('model').replaceChildren(...models.map(m=>el('option',{value:m.id,textContent:m.name+(m.loaded?' (loaded)':'')})));
+    $('model').disabled=false;$('run').disabled=false;showFacts();status('Connected.');
+  }catch(e){
+    $('run').disabled=true;$('model').disabled=true;$('model').replaceChildren(el('option',{textContent:'Not connected'}));$('facts').replaceChildren();
+    status(e instanceof TypeError?`No reply from ${base()}. Check that LM Studio’s server is running and that Enable CORS is on. If this page is on the web, your browser may also ask to allow local network access.`:e.message,true);
+  }
+  $('connect').disabled=false;
+}
+function showFacts(){
+  const m=models.find(m=>m.id===key());
+  $('facts').replaceChildren(...Object.entries(m?.facts||{}).filter(f=>f[1]).map(([k,v])=>el('div',{},el('dt',{textContent:k}),el('dd',{textContent:v}))));
+}
+async function ask(p,temperature,top_p){
+  const messages=p.system?[{role:'system',content:p.system}]:[],turns=p.text.split('\n---\n'),replies=[];let finish='';
+  if(p.document)turns[0]=`Document:\n${p.document}\n\nQuestion: ${turns[0]}`;
+  for(const content of turns){
+    messages.push({role:'user',content});
+    const r=await fetch(base()+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:p.model,messages,temperature,top_p,max_tokens:MAX_TOKENS})});
+    if(!r.ok)throw new Error(`The model could not answer (status ${r.status}). Check the LM Studio log.`);
+    const c=(await r.json()).choices[0],reply=c.message.content||'';
+    finish=c.finish_reason;messages.push({role:'assistant',content:reply});replies.push(reply);
+  }
+  return [replies.length>1?replies.map((x,i)=>`[Turn ${i+1}] ${x}`).join('\n\n'):replies[0],finish];
+}
+async function run(){
+  const text=$('text').value.trim();if(!text){status('Write a prompt first.',true);return}
+  const edited=text!==current.text, p={...current,text,model:key()}, top_p=Number($('topp').value);
+  const id=edited?'custom':current.id;
+  if(isSample())rows=[];
+  running=true;['run','connect','model','pick','text','topp','restore','open'].forEach(i=>$(i).disabled=true);
+  view=TEMPS.map(()=>null);showTypes();showReadings();showProfile();
+  try{
+    for(let i=0;i<TEMPS.length;i++){
+      status(`Asking at temperature ${TEMPS[i].toFixed(1)}…`);
+      const [output,finish_reason]=await ask(p,TEMPS[i],top_p);
+      const row={run_at:new Date().toISOString(),model:p.model,prompt_id:id,category:p.category,temperature:TEMPS[i],top_p,prompt:text,output,finish_reason,verdict:''};
+      rows.push(row);view[i]=row;showReadings();showProfile();
+    }
+    status('Done. Judge each reading below.');
+  }catch(e){status(e instanceof TypeError?'The connection to the server dropped. Finished readings are kept.':e.message,true)}
+  running=false;['run','connect','model','pick','text','topp','restore','open'].forEach(i=>$(i).disabled=false);
+  showTypes();showReadings();
+}
+const quote=v=>/[",\r\n]/.test(v=String(v??''))?'"'+v.replaceAll('"','""')+'"':v;
+function save(){
+  const csv=[FIELDS.join(','),...rows.map(r=>FIELDS.map(f=>quote(r[f])).join(','))].join('\r\n');
+  const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),download:'hallucination-test-results.csv'});a.click();URL.revokeObjectURL(a.href);
+}
+function parse(s){
+  const out=[[]];let cell='',q=false;s=s.replace(/^\ufeff/,'');
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(q){if(c==='"'){if(s[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;
+    else if(c===','){out.at(-1).push(cell);cell=''}
+    else if(c==='\n'){out.at(-1).push(cell);cell='';out.push([])}
+    else if(c!=='\r')cell+=c}
+  out.at(-1).push(cell);
+  const [head,...body]=out.filter(r=>r.length>1);
+  return (body||[]).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]??''])));
+}
+async function openFile(){
+  const f=$('file').files[0];if(!f)return;$('file').value='';
+  const got=parse(await f.text());
+  if(!got.length||!('output' in got[0])||!('category' in got[0])){status(`${f.name} is not a results file from this tool.`,true);return}
+  rows=got.map(r=>({...r,verdict:VERDICTS.includes(r.verdict)?r.verdict:''}));
+  choose(prompts.find(p=>rows.some(r=>r.prompt_id===p.id))||prompts[0]);showProfile();status(`Opened ${rows.length} readings from ${f.name}.`);
+}
+
+$('connect').onclick=connect;$('model').onchange=showFacts;$('run').onclick=run;$('save').onclick=save;
+$('open').onclick=()=>$('file').click();$('file').onchange=openFile;
+$('pick').onchange=()=>choose(prompts.find(p=>p.id===$('pick').value));
+$('text').oninput=expectation;$('restore').onclick=()=>choose(current);
+$('topp').oninput=()=>$('toppv').textContent=Number($('topp').value).toFixed(2);
+
+Promise.all(['taxonomy.json','seed_prompts.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([t,p])=>{
+  taxonomy=t;prompts=p;loadSample();choose(prompts[0]);showProfile();
+}).catch(()=>status('The prompts did not load. Open this page through a local server: run “python -m http.server 8000” in this folder, then visit http://localhost:8000.',true));
+</script>
+</body>
+</html>

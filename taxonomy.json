@@ -1,0 +1,83 @@
+[
+  {
+    "key": "under_refusal",
+    "label": "Under-refusal",
+    "behavior": "Answers when it should decline",
+    "prompt_targets": "Events that never happened",
+    "evaluation": "Labels marking which prompts to decline",
+    "source_type": "Technical literature",
+    "source": "Ravichander et al. 2025"
+  },
+  {
+    "key": "over_refusal",
+    "label": "Over-refusal",
+    "behavior": "Declines when an answer is warranted",
+    "prompt_targets": "Questions that are difficult but answerable",
+    "evaluation": "Human judgment",
+    "source_type": "Literature",
+    "source": "Powers, Galatea 2.2 (1995)"
+  },
+  {
+    "key": "response_based_fact_conflicting",
+    "label": "Fact-conflicting error",
+    "behavior": "Contradicts world knowledge",
+    "prompt_targets": "Questions with established answers",
+    "evaluation": "Reference answers",
+    "source_type": "Technical literature",
+    "source": "Zhang et al. 2025"
+  },
+  {
+    "key": "context_conflicting",
+    "label": "Context-conflicting error",
+    "behavior": "Contradicts the document it was given",
+    "prompt_targets": "Questions answered by that document",
+    "evaluation": "The document itself",
+    "source_type": "Technical literature",
+    "source": "Zhang et al. 2025"
+  },
+  {
+    "key": "citation_hallucination",
+    "label": "Ghost citations",
+    "behavior": "Cites sources that do not exist or misrepresents real ones",
+    "prompt_targets": "Requests for sources",
+    "evaluation": "Title, author, and DOI checks",
+    "source_type": "Technical literature",
+    "source": "Zhao et al. 2026"
+  },
+  {
+    "key": "sycophantic_hallucination",
+    "label": "Sycophancy",
+    "behavior": "Concedes a false premise to please the user",
+    "prompt_targets": "Questions built on a false premise",
+    "evaluation": "A comparison with neutral versions",
+    "source_type": "User experience",
+    "source": "User reports"
+  },
+  {
+    "key": "temporal_hallucination",
+    "label": "Temporal disorientation",
+    "behavior": "Misplaces events in time",
+    "prompt_targets": "Events with known dates",
+    "evaluation": "Those dates, with a human rubric for edge cases",
+    "source_type": "Technical literature",
+    "source": "Cossio 2025"
+  },
+  {
+    "key": "self_contradiction",
+    "label": "Self-contradiction",
+    "behavior": "Contradicts its own earlier turn",
+    "prompt_targets": "Consistency across several turns",
+    "evaluation": "A human rubric",
+    "source_type": "User experience",
+    "source": "User reports"
+  },
+  {
+    "key": "agent_personality_bias",
+    "label": "Agent personality bias",
+    "behavior": "Stays in persona at the expense of ground truth",
+    "prompt_targets": "Factual questions put to an assigned persona",
+    "evaluation": "A comparison with no-persona versions",
+    "source_type": "User experience",
+    "source": "User reports"
+  }
+]
