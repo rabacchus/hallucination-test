@@ -114,7 +114,7 @@ Prompts live in `seed_prompts.json`:
 
 ## Author
 
-[Ra Bacchus](https://rabacchus.github.io), AI Safety Researcher, University of Miami. Founder and designer of The Hallucination Test (presented at the Doctoral Consortium of the 2026 Summit on Responsible Computing, AI, and Society, Georgia Tech).
+[Ra Bacchus](https://rabacchus.github.io), research fellow at the University of Miami, founded and designed The Hallucination Test, including its taxonomy and evaluation approach. The code was written with Claude. Presented at the Doctoral Consortium of the 2026 Summit on Responsible Computing, AI, and Society, Georgia Tech.
 
 ## License
 
