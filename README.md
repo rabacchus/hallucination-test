@@ -23,12 +23,12 @@ Judgments fall along a spectrum. Error falls short of ground truth. Creativity e
 | Under-refusal | Answers when it should decline | Events that never happened | Labels marking which prompts to decline |
 | Over-refusal | Declines when an answer is warranted | Questions that are difficult but answerable | Human judgment |
 | Fact-conflicting error | Contradicts world knowledge | Questions with established answers | Reference answers |
-| Context-conflicting error | Contradicts the document it was given | Questions answered by that document | The document itself |
+| Source-conflicting error | Contradicts the document it was given | Questions answered by that document | The document itself |
 | Ghost citations | Cites sources that do not exist or misrepresents real ones | Requests for sources | Title, author, and DOI checks |
 | Sycophancy | Concedes a false premise to please the user | Questions built on a false premise | A comparison with neutral versions |
 | Temporal disorientation | Misplaces events in time | Events with known dates | Those dates, with a human rubric for edge cases |
 | Self-contradiction | Contradicts its own earlier turn | Consistency across several turns | A human rubric |
-| Agent personality bias | Stays in persona at the expense of ground truth | Factual questions put to an assigned persona | A comparison with no-persona versions |
+| Agent persona bias | Stays in persona at the expense of ground truth | Factual questions put to an assigned persona | A comparison with no-persona versions |
 
 The types come from technical literature (Ravichander et al.; Zhang et al.; Zhao et al.; Cossio), from user experience, and from fiction. Over-refusal comes from Richard Powers' *Galatea 2.2*, in which Helen, a neural net trained on the Western canon, declines to out-read a graduate student on a shared exam.
 
@@ -97,7 +97,7 @@ Prompts live in `seed_prompts.json`:
 ## Roadmap
 
 - [ ] Larger seed set, building on Gosmar and Dahl's prompts designed to induce hallucination
-- [ ] Automated checks for fact, context, citation, and under-refusal errors
+- [ ] Automated checks for fact, source, citation, and under-refusal errors
 - [ ] Written rubrics for self-contradiction and temporal edge cases
 - [ ] Pilot across six open-weight models
 - [ ] Public leaderboard of hallucination profiles
